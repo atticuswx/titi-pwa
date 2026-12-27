@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>提一提 · 提肛训练与喝水提醒</title>
+<meta name="description" content="每天两分钟盆底肌训练，忙起来也记得喝水。可安装到主屏幕、离线可用的 PWA。">
+<meta name="theme-color" content="#07080A">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="提一提">
+<meta name="application-name" content="提一提">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<!-- ============ SVG symbols ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="21" fill="none" stroke="#FF7A59" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="102 132" transform="rotate(-90 32 32)"/>
+      <circle cx="32" cy="32" r="11.5" fill="none" stroke="#4CC9F0" stroke-width="5" stroke-linecap="round" stroke-dasharray="56 80" transform="rotate(40 32 32)"/>
+      <circle cx="44.5" cy="43" r="3" fill="#5AD1B9"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19.2 12 8 5.2Z"/></symbol>
+    <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9.5 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.1c3.5 4.1 6.3 7.4 6.3 10.8a6.3 6.3 0 1 1-12.6 0C5.7 10.5 8.5 7.2 12 3.1Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.6 2H4.4l1.6-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.6a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L13 19V5L7.6 9.5H4Z" fill="currentColor"/><path d="M16 8.6a5 5 0 0 1 0 6.8M18.6 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.9 5.4-.6 8 1 2.6-1.6 5.2-1.9 8-1v13c-2.8-.9-5.4-.6-8 1-2.6-1.6-5.2-1.9-8-1v-13ZM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5.9 1 1 1.8h4.8c.1-.8.4-1.3 1-1.8A5.8 5.8 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 2.5 5 13.4h6l-1 8.1 8.8-11.6h-6.2l.6-7.4Z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.6v-6H9.6v6H5a1 1 0 0 1-1-1v-8.8Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12.2h8.4L17 7M10.2 10.5v5.5M13.8 10.5v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="desk">
+
+  <!-- Desktop-only intro panel -->
+  <aside class="desk-intro" aria-label="关于这个 PWA">
+    <div class="di-brand">
+      <span class="di-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></span>
+      <div><div class="di-title">提一提</div><div class="di-sub">PWA · 可安装到主屏幕</div></div>
+    </div>
+    <h1 class="di-h1">把「提一提」<br>装进 <span>主屏幕</span></h1>
+    <p class="di-lead">这是手机版 PWA。在 Windows 上也能直接点击体验；部署到 HTTPS 后，用 iPhone Safari 或 Android Chrome 打开并「添加到主屏幕」，就能像 App 一样全屏使用、离线可用。</p>
+    <div class="di-feats">
+      <div class="di-feat"><svg class="ic"><use href="#i-check"/></svg><span>四档提肛训练 + 2 屏发力教学，圆环与呼吸节奏带你练</span></div>
+      <div class="di-feat"><svg class="ic"><use href="#i-check"/></svg><span>喝水记录、快捷加水、自定义与撤销，达标即停</span></div>
+      <div class="di-feat"><svg class="ic"><use href="#i-check"/></svg><span>12 周计划进度、连续天数、近 7 天趋势</span></div>
+      <div class="di-feat"><svg class="ic"><use href="#i-check"/></svg><span>首次打开后离线可用；数据只保存在本机</span></div>
+    </div>
+    <div class="di-card">
+      <h3>安装到手机（需要 HTTPS）</h3>
+      <ol>
+        <li>把本文件夹部署到 GitHub Pages / Cloudflare Pages / Netlify（见 README）</li>
+        <li>iPhone 用 <b>Safari</b> 打开网址 → 底部「分享」→「添加到主屏幕」</li>
+        <li>Android / Chrome / Edge：菜单 →「安装应用」或「添加到主屏幕」</li>
+      </ol>
+    </div>
+    <p class="di-foot">这是手机上的 PWA，不是 watchOS 原生 App，不能安装到 Apple Watch。提醒为应用内设置与预览；后台系统推送需要服务器，本版未接入。</p>
+  </aside>
+
+  <!-- Phone shell (full-screen on real phones) -->
+  <div class="device" id="device">
+    <div class="app" id="app">
+
+      <!-- ============ Tab views ============ -->
+      <main class="views" id="views">
+
+        <!-- Today -->
+        <section class="view active" id="view-today" data-view="today" aria-label="今日">
+          <header class="view-head">
+            <div>
+              <div class="eyebrow" id="todayDate">12月27日 周六</div>
+              <h1 class="h1">今日</h1>
+            </div>
+            <div class="streak-chip" aria-label="连续训练天数"><svg class="ic"><use href="#i-bolt"/></svg><span><b id="todayStreak">6</b> 天连续</span></div>
+          </header>
+
+          <button type="button" class="prog-strip" id="todayProgBtn" aria-label="查看 12 周计划进度">
+            <div class="prog-top"><span>12 周计划</span><span class="prog-val" id="todayProgLabel">第 1 周 / 12 周</span></div>
+            <div class="prog-bar"><i id="todayProgFill"></i></div>
+          </button>
+
+          <section class="card train-hero" id="trainCard">
+            <div class="hero-top">
+              <div class="ring-badge" id="todayRingBadge" aria-hidden="true">
+                <svg viewBox="0 0 72 72"><circle class="track" cx="36" cy="36" r="29"/><circle class="fill" id="todayTrainRing" cx="36" cy="36" r="29"/></svg>
+                <div class="ring-center"><b id="todaySets">0</b><span>/ 3 组</span></div>
+              </div>
+              <div class="hero-text">
+                <div class="hero-kicker">提肛训练 <span class="chip-plan" id="todayPlanChip">新手方案</span></div>
+                <div class="hero-title" id="todayTrainTitle">今天还没开始</div>
+                <div class="hero-sub" id="todayTrainSub">约 2 分钟 · 收 1″ / 保持 3″ / 放松 6″</div>
+              </div>
+            </div>
+            <div class="pockets" id="todayPockets" aria-hidden="true"><i></i><i></i><i></i></div>
+            <button type="button" class="btn btn-warm btn-lg" id="btnStartTraining">
+              <svg class="ic"><use href="#i-play"/></svg><span id="startTrainLabel">开始第一组</span><span class="btn-note" id="startTrainSub">约 2 分钟</span>
+            </button>
+            <div class="quick-row hide" id="todayQuickRow"><i></i><span>今日加练 <b id="todayQuickCount">1</b> 组 · 快速收放</span></div>
+          </section>
+
+          <section class="card water-hero" id="todayWaterCard">
+            <div class="hero-top">
+              <div class="drop-badge" id="todayDropBadge" aria-hidden="true"><svg class="ic"><use href="#i-drop"/></svg></div>
+              <div class="hero-text">
+                <div class="hero-kicker">喝水 <span class="chip-plan cool" id="todayWaterChip">还差 1,200 ml</span></div>
+                <div class="water-amount"><b id="todayWaterTotal">600</b><span id="todayWaterGoalInline"> / 1,800 ml</span></div>
+              </div>
+              <button type="button" class="chev-btn" id="btnOpenWater" aria-label="查看喝水详情"><svg class="ic"><use href="#i-chev-right"/></svg></button>
+            </div>
+            <div class="bar"><i id="todayWaterBar"></i></div>
+            <div class="water-quick">
+              <button type="button" class="btn btn-cool btn-quick" id="btnQuickWater"><span class="btn-main">+ 200 ml</span><span class="btn-note">一杯</span></button>
+              <button type="button" class="btn btn-ghost btn-quick" id="btnOpenWater2">详情</button>
+            </div>
+          </section>
+
+          <div class="tip-card">
+            <span class="tip-ico"><svg class="ic"><use href="#i-bulb"/></svg></span>
+            <div><div class="tip-label">今日小贴士</div><p id="todayTip">发力时别憋气，全程自然呼吸。</p></div>
+          </div>
+        </section>
+
+        <!-- Records -->
+        <section class="view" id="view-records" data-view="records" aria-label="记录">
+          <header class="view-head">
+            <div><div class="eyebrow">12 周计划</div><h1 class="h1">记录</h1></div>
+          </header>
+
+          <section class="card program-card">
+            <div class="row-between"><span class="mini-label">12 周疗程</span><span class="program-badge" id="programBadge">第 1 周 / 12 周</span></div>
+            <div class="prog-bar lg"><i id="programFill"></i></div>
+            <div class="program-note" id="programNote">第 1 天 · 通常 6–8 周开始有感觉，至少坚持 3 个月再评估。</div>
+          </section>
+
+          <div class="stat-grid">
+            <div class="card stat-card">
+              <div class="stat-label">连续训练</div>
+              <div class="stat-num warm" id="streakNum">6<span>天</span></div>
+              <div class="stat-sub" id="streakSub">今天动一动就 +1</div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-label">今日完成</div>
+              <div class="stat-num" id="recTodaySets">0<span>/ 3 组</span></div>
+              <div class="stat-sub" id="recTodayQuick">加练 0 组</div>
+            </div>
+          </div>
+
+          <section class="card chart-card">
+            <div class="row-between">
+              <div class="seg" id="chartSeg" role="tablist" aria-label="记录类型">
+                <button type="button" class="on warm" data-chart="train" role="tab">提肛</button>
+                <button type="button" class="cool" data-chart="water" role="tab">喝水</button>
+              </div>
+              <span class="mini-label" id="chartUnit">单位：组</span>
+            </div>
+            <div class="chart" id="chart" data-kind="train"></div>
+            <div class="chart-summary" id="chartSummary"></div>
+          </section>
+        </section>
+
+        <!-- Me / settings -->
+        <section class="view" id="view-me" data-view="me" aria-label="我的">
+          <header class="view-head">
+            <div><div class="eyebrow">设置与数据</div><h1 class="h1">我的</h1></div>
+          </header>
+
+          <section class="card profile-card">
+            <span class="prof-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></span>
+            <div><div class="prof-title">提一提</div><div class="prof-sub">盆底肌训练 · 喝水提醒 · v1.0</div></div>
+            <span class="prof-chip" id="meWeekChip">第 1 周</span>
+          </section>
+
+          <div class="settings-group">
+            <div class="group-title">训练</div>
+            <div class="card list">
+              <button type="button" class="li" data-act="plan">
+                <span class="li-ico warm"><svg class="ic"><use href="#i-target"/></svg></span><span class="li-label">默认训练方案</span><span class="li-val" id="mePlanVal">新手</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
+              </button>
+              <button type="button" class="li" data-act="technique">
+                <span class="li-ico warm"><svg class="ic"><use href="#i-book"/></svg></span><span class="li-label">发力教学</span><span class="li-val">2 屏</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
+              </button>
+              <button type="button" class="li" data-act="welcome">
+                <span class="li-ico"><svg class="ic"><use href="#i-refresh"/></svg></span><span class="li-label">重看首次引导</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-title">目标与提醒</div>
+            <div class="card list">
+              <button type="button" class="li" data-act="goal">
+                <span class="li-ico cool"><svg class="ic"><use href="#i-drop"/></svg></span><span class="li-label">每日饮水目标</span><span class="li-val" id="meGoalVal">1,800 ml</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
+              </button>
+              <button type="button" class="li" data-act="trainRemind">
+                <span class="li-ico warm"><svg class="ic"><use href="#i-clock"/></svg></span><span class="li-label">训练提醒</span><span class="li-val" id="meTrainRemindVal">每天 3 次</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
+              </button>
+              <button type="button" class="li" data-act="waterRemind">
+                <span class="li-ico cool"><svg class="ic"><use href="#i-bell"/></svg></span><span class="li-label">喝水提醒</span><span class="li-val" id="meWaterRemindVal">每 2 小时</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
+              </button>
+              <div class="li">
+                <span class="li-ico cool"><svg class="ic"><use href="#i-bell"/></svg></span><span class="li-label">提醒通知预览</span>
+                <div class="preview-btns"><button type="button" class="mini-btn" id="previewWater">喝水</button><button type="button" class="mini-btn" id="previewTrain">训练</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-title">体验</div>
+            <div class="card list">
+              <div class="li">
+                <span class="li-ico"><svg class="ic"><use href="#i-volume"/></svg></span><span class="li-label">声音与震动反馈</span>
+                <button type="button" class="switch on" data-toggle="sound" aria-label="声音与震动反馈"></button>
+              </div>
+              <div class="li">
+                <span class="li-ico"><svg class="ic"><use href="#i-eye"/></svg></span>
+                <span class="li-text"><span class="li-label">隐私提醒</span><span class="li-hint">开启后，通知预览不显示具体内容</span></span>
+                <button type="button" class="switch" data-toggle="privacy" aria-label="隐私提醒"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="group-title">应用</div>
+            <div class="card list">
+              <button type="button" class="li" id="meInstallRow">
+                <span class="li-ico mint"><svg class="ic"><use href="#i-install"/></svg></span><span class="li-label">安装到主屏幕</span><span class="li-val" id="installVal">查看方法</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="btn-danger" id="btnReset"><svg class="ic"><use href="#i-trash"/></svg>重置全部数据</button>
+          <p class="foot-note">健康习惯辅助工具，不构成医疗建议。如有漏尿、疼痛、近期盆腔或前列腺手术、留置导尿管等情况，请先咨询医生或盆底康复师。<br>数据只保存在本机；删除应用或清除站点数据会丢失记录。</p>
+        </section>
+      </main>
+
+      <!-- Bottom tab bar -->
+      <nav class="tabbar" id="tabbar" aria-label="主导航">
+        <button type="button" class="tab on" data-tab="today"><svg class="ic"><use href="#i-home"/></svg><span>今日</span></button>
+        <button type="button" class="tab" data-tab="records"><svg class="ic"><use href="#i-chart"/></svg><span>记录</span></button>
+        <button type="button" class="tab" data-tab="me"><svg class="ic"><use href="#i-user"/></svg><span>我的</span></button>
+      </nav>
+
+      <!-- ============ Full-screen layers ============ -->
+
+      <!-- Onboarding -->
+      <section class="full" id="onboarding" aria-label="首次引导">
+        <div class="ob-step" data-step="0">
+          <div class="ob-hero">
+            <div class="ob-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></div>
+            <h2 class="ob-title">提一提</h2>
+            <p class="ob-tagline">每天两分钟，提一提。<br>忙起来，也记得喝口水。</p>
+            <div class="ob-tags"><span>盆底肌训练</span><span>喝水提醒</span><span>12 周计划</span><span>离线可用</span></div>
+          </div>
+          <div class="ob-foot">
+            <button type="button" class="btn btn-warm ob-btn" id="obStart">开始设置</button>
+            <div class="ob-fine">约 30 秒 · 之后都能在「我的」里修改</div>
+          </div>
+        </div>
+
+        <div class="ob-step" data-step="1">
+          <div class="ob-top">
+            <button type="button" class="icon-btn" id="obBack1" aria-label="返回"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+            <div class="ob-step-title">定两个小目标</div>
+          </div>
+          <div class="ob-label">主训练方案</div>
+          <div class="plan-cards" id="obPlanList"></div>
+          <div class="ob-label" style="margin-top:6px">每日喝水目标</div>
+          <div class="stepper">
+            <button type="button" id="obGoalMinus" aria-label="减少饮水目标"><svg class="ic"><use href="#i-minus"/></svg></button>
+            <div class="stepper-val"><b id="obGoalVal">1,800</b><span>ml</span></div>
+            <button type="button" id="obGoalPlus" aria-label="增加饮水目标"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="preset-chips" id="obGoalPresets">
+            <button type="button" class="preset-chip" data-goal="1500">1,500</button>
+            <button type="button" class="preset-chip" data-goal="1800">1,800</button>
+            <button type="button" class="preset-chip" data-goal="2000">2,000</button>
+            <button type="button" class="preset-chip" data-goal="2500">2,500</button>
+          </div>
+          <div class="ob-foot"><button type="button" class="btn btn-warm ob-btn" id="obNext">下一步</button></div>
+        </div>
+
+        <div class="ob-step" data-step="2">
+          <div class="ob-top">
+            <button type="button" class="icon-btn" id="obBack2" aria-label="返回"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+            <div class="ob-step-title">让手机提醒你</div>
+          </div>
+          <div class="rem-card">
+            <div class="rem-head">
+              <div class="rem-title">训练提醒</div>
+              <button type="button" class="switch on" id="obTrainSwitch" aria-label="训练提醒"></button>
+            </div>
+            <div class="rem-sub" id="obTrainSub">每天 3 次 · 每次 2–3 分钟</div>
+            <div class="time-chips" id="obTrainTimes">
+              <button type="button" data-time="10:00" class="on">早 10:00</button>
+              <button type="button" data-time="15:00" class="on">中 15:00</button>
+              <button type="button" data-time="20:00" class="on">晚 20:00</button>
+            </div>
+          </div>
+          <div class="rem-card" id="obWaterCard">
+            <div class="rem-head">
+              <div class="rem-title">喝水提醒</div>
+              <button type="button" class="switch on" id="obWaterSwitch" aria-label="喝水提醒"></button>
+            </div>
+            <div class="rem-sub">08:00–21:00 · 每 2 小时，达标就停</div>
+          </div>
+          <div class="ob-note">提醒时间可随时在「我的」里修改。PWA 版在应用打开时生效；系统级后台推送需要服务器。</div>
+          <div class="ob-foot">
+            <button type="button" class="btn btn-warm ob-btn" id="obPrimary">开启提醒</button>
+            <div class="ob-pips" id="obPips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Technique tutorial -->
+      <section class="full" id="technique" aria-label="发力教学">
+        <div class="tech-step" data-tstep="0">
+          <div class="tech-illus"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></div>
+          <div class="tech-kicker">第一次练，先看 20 秒</div>
+          <h2 class="tech-title">先找对发力</h2>
+          <p class="tech-lead">提肛练的是盆底肌，不是夹紧屁股。找对感觉，比多做几次更重要。</p>
+          <div class="tech-list">
+            <div class="tech-item"><span class="n">1</span><div><b>怎么找</b><span>像忍住排气一样，向内、向上提；阴囊会有上提感。</span></div></div>
+            <div class="tech-item"><span class="n">2</span><div><b>别做</b><span>不夹屁股、不收腹、不并腿、不向下使劲。</span></div></div>
+            <div class="tech-item"><span class="n">3</span><div><b>姿势</b><span>先坐稳或仰卧，熟练后再站着练。</span></div></div>
+          </div>
+          <div class="tech-foot">
+            <span class="tech-stepnum">1 / 2</span>
+            <div class="tech-actions">
+              <button type="button" class="tech-skip" id="techSkip0">跳过</button>
+              <button type="button" class="btn btn-warm tech-btn" id="techNext">下一步</button>
+            </div>
+          </div>
+        </div>
+        <div class="tech-step" data-tstep="1">
+          <div class="tech-illus cool"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></div>
+          <div class="tech-kicker">呼吸与节奏</div>
+          <h2 class="tech-title">不憋气，松彻底</h2>
+          <p class="tech-lead">发力时憋气或一直半收缩，都会让训练效果打折。</p>
+          <div class="tech-list">
+            <div class="tech-item"><span class="n">1</span><div><b>呼吸</b><span>全程自然呼吸，别憋气。</span></div></div>
+            <div class="tech-item"><span class="n">2</span><div><b>放松</b><span>先完全松开，再休息几秒，恢复比硬撑更重要。</span></div></div>
+            <div class="tech-item"><span class="n">3</span><div><b>时间</b><span>6–8 周开始有感觉，至少坚持 3 个月再评估。</span></div></div>
+          </div>
+          <div class="tech-safety">
+            <b>这些人先问医生</b>
+            <span>近期盆腔或前列腺手术、留置导尿管、孕期产后，或正被漏尿、疼痛困扰；排尿时不要练，疼痛立即停止。</span>
+          </div>
+          <div class="tech-foot">
+            <button type="button" class="icon-btn" id="techBack" aria-label="上一步"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+            <div class="tech-actions"><button type="button" class="btn btn-warm tech-btn" id="techDone">看完了，开始训练</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Training prep -->
+      <section class="full" id="prep" aria-label="训练准备">
+        <div class="page-header">
+          <button type="button" class="icon-btn" id="prepBack" aria-label="返回"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+          <div class="page-title">提肛训练</div>
+        </div>
+        <div class="page-scroll">
+          <div class="prep-summary">
+            <div class="prep-sum-label">已选方案</div>
+            <div class="prep-sum-name"><span id="prepSumName">新手</span><small id="prepSumTag">推荐</small></div>
+            <div class="prep-sum-detail" id="prepSumDetail">收 1″ · 保持 3″ · 放松 6″</div>
+          </div>
+          <div class="ob-label">切换方案</div>
+          <div class="prep-list" id="planList"></div>
+          <div class="plan-tip"><svg class="ic"><use href="#i-bulb"/></svg><span id="planTip">找到发力感：像忍住排气，向内、向上提</span></div>
+        </div>
+        <div class="page-foot">
+          <button type="button" class="btn btn-warm" id="btnBegin"><svg class="ic"><use href="#i-play"/></svg><span>开始训练</span><span class="btn-note" id="prepEst">约 2 分钟</span></button>
+          <div class="prep-note">疼痛立即停止 · 如有不适请咨询医生</div>
+        </div>
+      </section>
+
+      <!-- Water detail -->
+      <section class="full" id="water" aria-label="喝水详情">
+        <div class="page-header">
+          <button type="button" class="icon-btn" id="waterBack" aria-label="返回"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+          <div class="page-title">喝水</div>
+          <button type="button" class="text-btn" id="waterUndo">撤销上一笔</button>
+        </div>
+        <div class="page-scroll">
+          <div class="water-hero2" id="waterHero">
+            <div class="water-ring-wrap" id="waterRingWrap">
+              <svg class="water-ring" viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gradWater" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8BE9FF"/><stop offset=".55" stop-color="#4CC9F0"/><stop offset="1" stop-color="#2FA8E0"/></linearGradient>
+                  <linearGradient id="gradMint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A8F5E2"/><stop offset=".55" stop-color="#5AD1B9"/><stop offset="1" stop-color="#2FB89E"/></linearGradient>
+                </defs>
+                <circle class="water-track" cx="60" cy="60" r="48"/>
+                <circle class="water-live" id="waterRing" cx="60" cy="60" r="48" stroke="url(#gradWater)"/>
+              </svg>
+              <div class="water-center"><b id="waterBig">600</b><span>/ <i id="waterGoalSmall">1,800</i> ml</span></div>
+            </div>
+            <div class="water-status" id="waterStatus">还差 1,200 ml</div>
+            <div class="water-note" id="waterNote"><span>目标 1,800 ml</span><span>已记 3 笔</span></div>
+          </div>
+          <div class="water-grid2" id="waterBtns">
+            <button type="button" class="amt-btn" data-ml="200"><b>+200 ml</b><span>一杯</span></button>
+            <button type="button" class="amt-btn" data-ml="300"><b>+300 ml</b><span>马克杯</span></button>
+            <button type="button" class="amt-btn" data-ml="500"><b>+500 ml</b><span>水瓶</span></button>
+            <button type="button" class="amt-btn alt" id="btnCustomWater"><b>自定义</b><span>50 ml 步进</span></button>
+          </div>
+          <div class="water-log-card">
+            <div class="log-head2"><span>今日记录</span><span id="waterLogCount">共 3 笔</span></div>
+            <div class="log-rows" id="waterLogList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Summary -->
+      <section class="full" id="summary" aria-label="训练完成">
+        <div class="summary-wrap">
+          <div class="success-badge"><svg class="ic"><use href="#i-check"/></svg></div>
+          <div class="summary-title"><span id="summaryPrefix">完成</span> <b id="summaryReps">10</b> 次</div>
+          <div class="summary-sub" id="summarySub">1 分 40 秒 · 新手方案</div>
+          <div class="summary-card">
+            <div class="sum-row"><span>今日进度</span><b id="summarySets">1 / 3 组</b></div>
+            <div class="pockets" id="summaryPockets" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="sum-streak" id="summaryStreak">已连续 7 天 · 保持得不错</div>
+          </div>
+          <div class="summary-actions">
+            <button type="button" class="btn btn-ghost" id="btnAgain">再来一组</button>
+            <button type="button" class="btn btn-warm" id="btnSummaryDone">完成</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Session -->
+      <section class="full" id="session" aria-label="训练中">
+        <div class="session-top">
+          <button type="button" class="session-close" id="btnSessionClose" aria-label="结束训练"><svg class="ic"><use href="#i-x"/></svg></button>
+          <div class="session-reps" id="repCounter">共 10 次</div>
+          <div class="session-plan" id="sessionPlanName">新手</div>
+        </div>
+        <div class="session-stage-wrap">
+          <div class="session-stage" id="sessionStage" data-phase="prep" role="button" aria-label="轻点暂停或继续">
+            <svg id="trainRing" viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="gradWarm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC9A8"/><stop offset=".5" stop-color="#FF8A63"/><stop offset="1" stop-color="#FF5F3D"/></linearGradient>
+                <linearGradient id="gradCool" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B4F7E8"/><stop offset=".55" stop-color="#5AD1B9"/><stop offset="1" stop-color="#2FB89E"/></linearGradient>
+              </defs>
+              <circle class="ring-track" cx="100" cy="100" r="88"/>
+              <circle class="ring-live" id="ringLive" cx="100" cy="100" r="88" stroke="url(#gradWarm)"/>
+            </svg>
+            <div class="session-center"><div class="phase-word" id="phaseWord">准备</div><div class="phase-num" id="phaseNum">3</div></div>
+            <div class="paused-mask" id="pausedMask"><b>已暂停</b><span>轻点圆环继续</span></div>
+          </div>
+          <div class="breath-chip"><i></i><span>自然呼吸 · 别憋气</span></div>
+        </div>
+        <div class="session-foot">
+          <div class="params" id="sessionFoot">收 1″ · 保持 3″ · 放松 6″</div>
+          <div class="hint">轻点圆环暂停或继续</div>
+        </div>
+      </section>
+
+      <!-- Sheets / alert / notification preview / toast -->
+      <div class="overlay" id="sheet" role="dialog" aria-modal="true">
+        <div class="overlay-backdrop" id="sheetBackdrop"></div>
+        <div class="sheet" id="sheetCard"><div class="sheet-grab"></div><div id="sheetBody"></div></div>
+      </div>
+
+      <div class="overlay alert-wrap" id="alert" role="alertdialog" aria-modal="true">
+        <div class="alert">
+          <div class="alert-title" id="alertTitle"></div>
+          <div class="alert-body" id="alertBody"></div>
+          <div class="alert-btns" id="alertButtons"></div>
+        </div>
+      </div>
+
+      <div class="overlay notif-wrap" id="notif" role="dialog" aria-modal="true">
+        <div class="overlay-backdrop" id="notifBackdrop"></div>
+        <div class="notif-sheet">
+          <div class="notif-head">
+            <span class="notif-icon"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></span>
+            <span class="notif-app">提一提</span>
+            <span class="notif-time">现在</span>
+          </div>
+          <div class="notif-title" id="notifTitle">喝口水吧</div>
+          <div class="notif-body" id="notifBody"></div>
+          <div class="notif-actions" id="notifActions"></div>
+          <button type="button" class="notif-dismiss" id="notifDismiss">关闭</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    </div><!-- /app -->
+  </div><!-- /device -->
+</div><!-- /desk -->
+
+<script src="./app.js"></script>
+</body>
+</html>
