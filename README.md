@@ -4,6 +4,14 @@
 
 > 这是**手机上的 PWA**，不是 watchOS 原生 App，不能安装到 Apple Watch。手表版原型在上一级目录的 `titi-prototype/`。
 
+## 在线地址（已部署到 GitHub Pages）
+
+- 应用：**https://atticuswx.github.io/titi-pwa/**
+- 仓库：**https://github.com/atticuswx/titi-pwa**
+- 部署方式：`main` 分支根目录 → GitHub Pages（legacy 构建），已强制 HTTPS
+
+手机直接打开上面的应用地址即可安装：iPhone 用 Safari →「分享」→「添加到主屏幕」；Android 用 Chrome / Edge → 菜单 →「安装应用」。
+
 ![桌面预览](preview/desktop-today.png)
 
 ## 在 Windows 上直接预览
