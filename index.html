@@ -89,6 +89,10 @@
 
         <!-- Today -->
         <section class="view active" id="view-today" data-view="today" aria-label="今日">
+          <div class="storage-warning hide" id="storageWarning" role="alert">
+            <svg class="ic"><use href="#i-bell"/></svg>
+            <div><b>当前打不开本机存储</b><span>可能是无痕模式、App 内置浏览器，或浏览器禁用了站点数据；设置将无法保留。请换用 Safari / Chrome 的普通窗口打开。</span></div>
+          </div>
           <header class="view-head">
             <div>
               <div class="eyebrow" id="todayDate">12月27日 周六</div>
@@ -261,11 +265,6 @@
         </section>
       </main>
 
-      <div class="storage-warning hide" id="storageWarning" role="alert">
-        <svg class="ic"><use href="#i-bell"/></svg>
-        <div><b>当前打不开本机存储</b><span>可能是无痕模式、App 内置浏览器，或浏览器禁用了站点数据。这种情况下设置无法保留，请换用 Safari / Chrome 的普通窗口打开。</span></div>
-      </div>
-
       <!-- Bottom tab bar -->
       <nav class="tabbar" id="tabbar" aria-label="主导航">
         <button type="button" class="tab on" data-tab="today"><svg class="ic"><use href="#i-home"/></svg><span>今日</span></button>
@@ -283,6 +282,7 @@
             <h2 class="ob-title">提一提</h2>
             <p class="ob-tagline">每天两分钟，提一提。<br>忙起来，也记得喝口水。</p>
             <div class="ob-tags"><span>盆底肌训练</span><span>喝水提醒</span><span>12 周计划</span><span>离线可用</span></div>
+            <div class="ob-storage-warn hide" id="obStorageWarn">当前窗口无法保存本机数据（可能是无痕模式或 App 内置浏览器），设置不会保留。请换用 Safari / Chrome 的普通窗口打开。</div>
           </div>
           <div class="ob-foot">
             <button type="button" class="btn btn-warm ob-btn" id="obStart">开始设置</button>

@@ -192,8 +192,11 @@
   }
 
   function updateStorageUi() {
+    const bad = idbChecked && !storageOk && !idbOk;
     const warn = $('#storageWarning');
-    if (warn) warn.classList.toggle('hide', !(idbChecked && !storageOk && !idbOk));
+    if (warn) warn.classList.toggle('hide', !bad);
+    const obWarn = $('#obStorageWarn');
+    if (obWarn) obWarn.classList.toggle('hide', !bad);
     const val = $('#storageVal');
     const hint = $('#storageHint');
     if (!val || !hint) return;
@@ -1142,7 +1145,8 @@
     setTab('today');
     renderAll();
     Haptic.play('success', allowed ? '设置完成 · 提醒已开启' : '设置完成');
-    if (!asked) toast('已进入，可随时在「我的」里开启提醒');
+    if (!storageOk && idbChecked && !idbOk) toast('注意：当前窗口无法保存数据');
+    else if (!asked) toast('已进入，可随时在「我的」里开启提醒');
     else if (allowed) toast('提醒已开启');
     else toast('未开启通知，之后可在「我的」里重开');
   }
