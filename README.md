@@ -127,11 +127,32 @@ node serve.mjs
 | 提醒 | ⚠️ **仅应用内预览**：不会在后台定时弹出系统通知。真正的后台推送需要服务器 + Web Push（iOS 需已安装到主屏幕且 iOS 16.4+），本版未接入 |
 | 表冠 / Apple Watch | ❌ 不适用：这是手机 PWA，不能安装到 Apple Watch |
 
+## 数据保存与「每次打开都要重新设置」排查（v1.1）
+
+PWA 的设置与进度默认保存在本机 `localStorage`（键 `titi-pwa-v1`），同时做了一份 IndexedDB 备份与同键备份 `titi-pwa-v1.bak`。正常关闭浏览器后再次打开，不需要重新设置。
+
+如果确实每次都回到欢迎页，通常是下面几种情况之一：
+
+1. **无痕 / 隐私模式，或 App 内置浏览器（微信、QQ 等）**：这类窗口关闭后会自动清空本机存储。v1.1 打开时检测到无法保存会在顶部提示「当前打不开本机存储」，并在「我的 → 本机数据保存」显示「无法保存」。解决：换用 **Safari / Chrome / Edge 的普通窗口**打开。
+2. **在 Safari 网页里设置完，再从主屏幕图标打开**：iOS 上「主屏幕 Web App」和 Safari 标签页是**两套独立存储**，互不相通；第一次从主屏幕图标打开会再走一次引导，完成之后就会一直记住。请在**最终使用的那个入口**里完成一次设置。
+3. **换了浏览器或域名**：Chrome、Edge、Safari 各自独立；`https://atticuswx.github.io/titi-pwa/` 与本地预览也不共享数据。
+4. **浏览器设置了「关闭时清除 Cookie 和站点数据」**，或手动清除过站点数据；iOS Safari 的 7 天无访问存储清理策略也可能回收站点数据。
+5. **纯 `file://` 直接打开本地文件**：部分浏览器会限制 `file://` 下的存储，请通过 `http://localhost:5173/` 或线上地址访问。
+
+v1.1 的改进：
+
+- **启动自检**：检测 `localStorage` 是否可写；不可写时自动改用 IndexedDB 保存（「我的 → 本机数据保存」显示「备用模式」），两者都不可用时显示顶部警告
+- **双写备份**：每次保存同时写入 `titi-pwa-v1`、`titi-pwa-v1.bak` 和 IndexedDB；启动时若本地主键为空，会从备份 / IndexedDB 恢复，恢复后提示「已从本机备份恢复设置」
+- **更早落盘**：页面隐藏（切后台 / 关闭标签页）和 `pagehide` 时再保存一次；首次完成引导后请求 `navigator.storage.persist()`（支持的浏览器会降低被系统回收的概率）
+- **重置彻底清空**：同时清除主键、备份键和 IndexedDB 中的存档
+
+> 如果顶部出现「当前打不开本机存储」且「本机数据保存」显示「无法保存」，说明当前窗口确实不允许网页保存数据；这不是设置没生效，而是这个浏览环境不支持持久化，只能换普通窗口打开。另：Safari 与主屏幕 Web App 之间的数据不会自动迁移，也无法通过网页脚本打通。
+
 ## 技术说明
 
 - **零依赖、零构建**：`index.html` + `styles.css` + `app.js` + `manifest.webmanifest` + `sw.js` + `icons/`
 - **响应式**：≤ 760px 或 `display-mode: standalone` 时铺满视口（`100dvh` + `env(safe-area-inset-*)` 适配刘海屏与底部横条）；桌面端显示介绍面板 + 手机外壳
-- **Service Worker**（`sw.js`）：安装时预缓存应用外壳；请求走缓存优先 + 后台刷新（stale-while-revalidate）；导航请求离线回退到缓存的 `index.html`；版本号 `titi-pwa-v1.0.0`，更新后自动清理旧缓存
+- **Service Worker**（`sw.js`）：安装时预缓存应用外壳；请求走缓存优先 + 后台刷新（stale-while-revalidate）；导航请求离线回退到缓存的 `index.html`；版本号 `titi-pwa-v1.1.0`，更新后自动清理旧缓存
 - **Manifest**：`name` / `short_name`「提一提」、`display: standalone`、`theme_color` / `background_color: #07080A`、192 / 512 普通图标 + 512 maskable 图标 + 180 apple-touch-icon
 - **无障碍与动效**：支持 `prefers-reduced-motion`（关闭转场与装饰动画）；按钮均有可读文本或 `aria-label`；点击目标 ≥ 44px
 - **缓存头**：附带 `_headers`（Netlify / Cloudflare Pages 生效），为 `sw.js`、`index.html` 设置 `no-cache`；`serve.mjs` 对 html/js/css/manifest 也返回 `no-cache`
@@ -171,6 +192,7 @@ titi-pwa/
   - 重置全部数据（先确认，取消保留数据，确认后回到引导）
 - **布局审计**（390×844 与 360×640）：所有页面、弹层、通知、全屏层无横向溢出、无文字截断、无内容超出屏幕。审计脚本仅剩 9 处「字框相交」为字体度量误报：圆环内阶段词与大数字（实测实际墨迹间距约 22px）、饮水环大数字与小单位（约 11px）、今日小环数字与「/ 3 组」（约 3px），均不相交
 - **桌面 / 平板**：1440×900 显示介绍面板 + 手机外壳（无页面溢出）；1024×768 自动隐藏介绍面板、居中显示手机外壳
+- **持久化专项验证**（v1.1）：同一浏览器配置完成引导 → 关闭 → 重新打开，`onboarded` 保持为 `true`、不再出现引导；屏蔽 `localStorage` 后自动走 IndexedDB「备用模式」，刷新仍恢复已完成的引导；同时屏蔽 `localStorage` 与 `IndexedDB` 时首页顶部出现警告、「我的」显示「无法保存」；重置后刷新回到欢迎页（IndexedDB 存档已删除）
 - 以上均为**浏览器内 PWA** 的验证；iOS Safari 的「添加到主屏幕」、Android 安装提示、真机震动与屏幕常亮需在真机上另测
 
 ## 训练方案的证据来源（公开指南 / 文献）

@@ -1,5 +1,5 @@
 /* 提一提 PWA — service worker (offline app shell, stale-while-revalidate) */
-const VERSION = 'titi-pwa-v1.0.0';
+const VERSION = 'titi-pwa-v1.1.0';
 const PRECACHE = [
   './',
   './index.html',

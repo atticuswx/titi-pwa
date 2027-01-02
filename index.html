@@ -189,7 +189,7 @@
 
           <section class="card profile-card">
             <span class="prof-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></span>
-            <div><div class="prof-title">提一提</div><div class="prof-sub">盆底肌训练 · 喝水提醒 · v1.0</div></div>
+            <div><div class="prof-title">提一提</div><div class="prof-sub">盆底肌训练 · 喝水提醒 · v1.1</div></div>
             <span class="prof-chip" id="meWeekChip">第 1 周</span>
           </section>
 
@@ -248,6 +248,11 @@
               <button type="button" class="li" id="meInstallRow">
                 <span class="li-ico mint"><svg class="ic"><use href="#i-install"/></svg></span><span class="li-label">安装到主屏幕</span><span class="li-val" id="installVal">查看方法</span><svg class="ic li-chev"><use href="#i-chev-right"/></svg>
               </button>
+              <div class="li">
+                <span class="li-ico"><svg class="ic"><use href="#i-check"/></svg></span>
+                <span class="li-text"><span class="li-label">本机数据保存</span><span class="li-hint" id="storageHint">正在检查本机存储…</span></span>
+                <span class="li-val" id="storageVal">检查中</span>
+              </div>
             </div>
           </div>
 
@@ -255,6 +260,11 @@
           <p class="foot-note">健康习惯辅助工具，不构成医疗建议。如有漏尿、疼痛、近期盆腔或前列腺手术、留置导尿管等情况，请先咨询医生或盆底康复师。<br>数据只保存在本机；删除应用或清除站点数据会丢失记录。</p>
         </section>
       </main>
+
+      <div class="storage-warning hide" id="storageWarning" role="alert">
+        <svg class="ic"><use href="#i-bell"/></svg>
+        <div><b>当前打不开本机存储</b><span>可能是无痕模式、App 内置浏览器，或浏览器禁用了站点数据。这种情况下设置无法保留，请换用 Safari / Chrome 的普通窗口打开。</span></div>
+      </div>
 
       <!-- Bottom tab bar -->
       <nav class="tabbar" id="tabbar" aria-label="主导航">

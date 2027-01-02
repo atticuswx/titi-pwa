@@ -102,17 +102,144 @@
   }
 
   let state;
+  let storageOk = false;
+  let storageError = '';
+  let idbOk = false;
+  let idbChecked = false;
+  const LS_BACKUP_KEY = LS_KEY + '.bak';
+  const IDB_NAME = 'titi-pwa';
+  const IDB_STORE = 'kv';
+  let idbPromise = null;
 
   function totalWater() {
     return (state.today.waterLog || []).reduce((a, b) => a + b.ml, 0);
   }
-  function save() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* memory only */ }
+
+  function probeLocalStorage() {
+    try {
+      const k = '__titi_probe__';
+      localStorage.setItem(k, '1');
+      const ok = localStorage.getItem(k) === '1';
+      localStorage.removeItem(k);
+      storageOk = ok;
+      if (!ok) storageError = 'readback failed';
+    } catch (e) {
+      storageOk = false;
+      storageError = String((e && e.name) || e);
+    }
+    return storageOk;
   }
-  function load() {
-    let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { raw = null; }
-    state = (raw && raw.v === 1) ? raw : seedState();
+
+  function openIdb() {
+    if (!idbPromise) {
+      idbPromise = new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('no indexedDB'));
+        let req;
+        try { req = indexedDB.open(IDB_NAME, 1); } catch (e) { return reject(e); }
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('idb open failed'));
+        req.onblocked = () => reject(new Error('idb blocked'));
+      });
+      idbPromise.catch(() => { idbPromise = null; });
+    }
+    return idbPromise;
+  }
+
+  function idbSet(key, val) {
+    return openIdb().then((db) => new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (e) { resolve(false); }
+    })).catch(() => false);
+  }
+
+  function idbGet(key) {
+    return openIdb().then((db) => new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const r = tx.objectStore(IDB_STORE).get(key);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => resolve(undefined);
+      } catch (e) { resolve(undefined); }
+    })).catch(() => undefined);
+  }
+
+  function idbDel(key) {
+    return openIdb().then((db) => new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    })).catch(() => false);
+  }
+
+  async function checkIdb() {
+    const ok = await idbSet('__probe__', Date.now());
+    idbOk = ok;
+    idbChecked = true;
+    updateStorageUi();
+    return ok;
+  }
+
+  function updateStorageUi() {
+    const warn = $('#storageWarning');
+    if (warn) warn.classList.toggle('hide', !(idbChecked && !storageOk && !idbOk));
+    const val = $('#storageVal');
+    const hint = $('#storageHint');
+    if (!val || !hint) return;
+    if (!idbChecked) {
+      val.textContent = '检查中';
+      hint.textContent = '正在检查本机存储…';
+    } else if (storageOk) {
+      val.textContent = '正常';
+      hint.textContent = '设置与进度已保存在本机；清除站点数据会丢失';
+    } else if (idbOk) {
+      val.textContent = '备用模式';
+      hint.textContent = '主存储不可用，已改用 IndexedDB 保存';
+    } else {
+      val.textContent = '无法保存';
+      hint.textContent = '当前窗口不允许保存本机数据，请换普通浏览器窗口';
+    }
+  }
+
+  function save() {
+    const json = JSON.stringify(state);
+    try {
+      localStorage.setItem(LS_KEY, json);
+      localStorage.setItem(LS_BACKUP_KEY, json);
+      storageOk = true;
+    } catch (e) {
+      storageOk = false;
+      storageError = String((e && e.name) || e);
+    }
+    idbSet('state', json);
+    updateStorageUi();
+  }
+
+  function readLocalState() {
+    try {
+      const a = localStorage.getItem(LS_KEY);
+      if (a) return JSON.parse(a);
+    } catch (e) { storageOk = false; }
+    try {
+      const b = localStorage.getItem(LS_BACKUP_KEY);
+      if (b) return JSON.parse(b);
+    } catch (e) { storageOk = false; }
+    return null;
+  }
+
+  function normalizeState(raw) {
+    state = raw;
     const rawSettings = state.settings || {};
     const migrated = {};
     if (rawSettings.trainingReminder !== undefined && !Array.isArray(rawSettings.trainingReminders)) {
@@ -143,6 +270,41 @@
       save();
     }
     if (!state.programStart) state.programStart = state.dateKey || tk;
+    return state;
+  }
+
+  function load() {
+    probeLocalStorage();
+    const raw = readLocalState();
+    if (raw && raw.v === 1) normalizeState(raw);
+    else state = seedState();
+  }
+
+  function requestPersistentStorage() {
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (e) { /* optional */ }
+  }
+
+  // If localStorage was cleared (or unavailable) but IndexedDB still holds a saved profile, restore it.
+  async function tryRestoreFromIdb() {
+    const text = await idbGet('state');
+    if (!text) return false;
+    let raw = null;
+    try { raw = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return false; }
+    if (!raw || raw.v !== 1) return false;
+    if (state && state.onboarded) return false;
+    normalizeState(raw);
+    if (!state.onboarded) return false;
+    save();
+    hideOnboarding();
+    ob = null;
+    setTab('today');
+    renderAll();
+    toast('已从本机备份恢复设置');
+    return true;
   }
 
   // Plan used by Today's main CTA. "快速收放" is an add-on and never becomes the daily plan.
@@ -753,6 +915,7 @@
     $('#meWaterRemindVal').textContent = s.waterReminder ? `每 ${s.waterInterval} 小时` : '已关闭';
     $$('#view-me [data-toggle]').forEach((b) => b.classList.toggle('on', !!s[b.dataset.toggle]));
     updateInstallRow();
+    updateStorageUi();
   }
 
   function renderWater() {
@@ -973,6 +1136,7 @@
     state.settings.waterReminder = !!(allowed && ob.waterOn);
     if (!state.programStart || !wasOnboarded) state.programStart = todayKey();
     save();
+    requestPersistentStorage();
     hideOnboarding();
     ob = null;
     setTab('today');
@@ -1012,7 +1176,8 @@
    *  Reset
    * ------------------------------------------------------------------ */
   function resetAll() {
-    try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_BACKUP_KEY); } catch (e) { /* ignore */ }
+    idbDel('state');
     state = seedState();
     ob = null; prepSelected = null; lastSummary = null; ui.chart = 'train'; ui.tab = 'today';
     closeNotif(); closeSheet(); closeAlert(); hideSummary(); stopSession(); closePrep(false); closeWater(); hideTechnique(); hideOnboarding();
@@ -1277,8 +1442,13 @@
       if (mq.addEventListener) mq.addEventListener('change', updateInstallRow);
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && Session.active && !wakeLock) requestWakeLock();
+      if (document.visibilityState === 'hidden') {
+        save();
+      } else if (document.visibilityState === 'visible' && Session.active && !wakeLock) {
+        requestWakeLock();
+      }
     });
+    window.addEventListener('pagehide', () => { save(); });
   }
 
   /* ------------------------------------------------------------------ *
@@ -1291,11 +1461,17 @@
     bindEvents();
     setTab('today');
     updateInstallRow();
-    if (!state.onboarded) showOnboarding(0);
+    checkIdb();
+    if (!state.onboarded) {
+      showOnboarding(0);
+      tryRestoreFromIdb();
+    } else {
+      requestPersistentStorage();
+    }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => { /* offline features unavailable (e.g. file://) */ });
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => { /* offline features unavailable (e.g. file://) */ });
       });
     }
 
@@ -1306,7 +1482,8 @@
       setTab, openPrep, closePrep, openWater, closeWater,
       showTechnique, finishTechnique, showOnboarding, showNotif, closeNotif,
       openSheet, closeSheet, openAlert, closeAlert, programInfo, renderAll,
-      isStandalone
+      isStandalone, tryRestoreFromIdb,
+      storageInfo: () => ({ storageOk, storageError, idbOk, idbChecked })
     };
   }
 
