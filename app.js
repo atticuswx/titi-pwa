@@ -96,7 +96,7 @@
       programStart: null,
       today: { sets: 0, quickSets: 0, waterLog: [{ t: '08:15', ml: 200 }, { t: '09:40', ml: 200 }, { t: '11:20', ml: 200 }] },
       history,
-      settings: { defaultPlan: 'beginner', trainingReminders: DEFAULT_TRAIN_TIMES.slice(), waterReminder: true, waterInterval: 2, waterGoal: 1800, sound: true, privacy: false },
+      settings: { defaultPlan: 'beginner', trainingReminders: DEFAULT_TRAIN_TIMES.slice(), waterReminder: true, waterInterval: 2, waterGoal: 1800, sound: true, vibration: true, privacy: false },
       lastPlan: null
     };
   }
@@ -249,7 +249,7 @@
       migrated.trainingReminders = rawSettings.trainingReminder ? [rawSettings.trainingReminder] : [];
     }
     state.settings = Object.assign(
-      { defaultPlan: 'beginner', trainingReminders: DEFAULT_TRAIN_TIMES.slice(), waterReminder: true, waterInterval: 2, waterGoal: 1800, sound: true, privacy: false },
+      { defaultPlan: 'beginner', trainingReminders: DEFAULT_TRAIN_TIMES.slice(), waterReminder: true, waterInterval: 2, waterGoal: 1800, sound: true, vibration: true, privacy: false },
       rawSettings, migrated
     );
     delete state.settings.trainingReminder;
@@ -366,6 +366,24 @@
   /* ------------------------------------------------------------------ *
    *  Haptics & audio (honest fallbacks: WebAudio + Vibration API when available)
    * ------------------------------------------------------------------ */
+  // Distinct vibration patterns per training phase (ms: vibrate / pause / vibrate ...).
+  // Android Chrome/Edge (and most Chromium browsers) support navigator.vibrate; iOS Safari does not expose it.
+  const VIB_PATTERNS = {
+    start: [12],
+    prepTick: [12],
+    notification: [36, 50, 36],
+    click: [16],
+    directionDown: [90],
+    rest: [20, 90, 20],
+    success: [20, 40, 20, 40, 60]
+  };
+  function vibrationSupported() { return typeof navigator.vibrate === 'function'; }
+  function currentVibrationHint() {
+    if (!vibrationSupported()) return '当前浏览器不支持震动（iPhone Safari 暂不支持）';
+    if (!state.settings.vibration) return '已关闭，开启后收、保持、放松、休息每个阶段都会震动';
+    return '收、保持、放松、休息每个阶段都会震动';
+  }
+
   const Haptic = {
     ctx: null,
     ensure() {
@@ -375,27 +393,29 @@
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       } catch (e) { /* optional */ }
     },
-    buzz(pattern) {
+    buzz(type) {
+      if (!state.settings.vibration) return;
       try {
-        if (!navigator.vibrate) return;
+        if (typeof navigator.vibrate !== 'function') return;
         // Only vibrate after a real user gesture (avoids console noise before first tap).
         if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-        navigator.vibrate(pattern);
+        navigator.vibrate(VIB_PATTERNS[type] || VIB_PATTERNS.prepTick);
       } catch (e) { /* ignore */ }
     },
     play(type, label, silent) {
       if (silent) return;
+      // Vibration and sound are independent switches: vibration still fires when sound is off.
+      this.buzz(type);
       if (!state.settings.sound) return;
-      const patterns = { notification: [28, 38, 28], click: [9], directionDown: [34], success: [18, 40, 18], start: [14] };
-      this.buzz(patterns[type] || [10]);
       this.ensure();
       const ctx = this.ctx;
       if (!ctx) return;
       try {
         const t = ctx.currentTime + 0.006;
-        if (type === 'click') this.tone(1600, 1200, 0.03, 0.055, 'triangle', t);
+        if (type === 'click' || type === 'prepTick') this.tone(1600, 1200, 0.03, 0.055, 'triangle', t);
         else if (type === 'notification') { this.tone(300, 150, 0.12, 0.3, 'triangle', t); this.tone(110, 62, 0.16, 0.4, 'sine', t); this.tone(260, 140, 0.12, 0.2, 'triangle', t + 0.11); }
         else if (type === 'directionDown') this.tone(480, 190, 0.22, 0.2, 'sine', t);
+        else if (type === 'rest') { this.tone(360, 360, 0.09, 0.14, 'sine', t); this.tone(300, 300, 0.12, 0.14, 'sine', t + 0.12); }
         else if (type === 'success') { this.tone(660, 660, 0.11, 0.13, 'sine', t); this.tone(990, 990, 0.19, 0.13, 'sine', t + 0.11); }
         else if (type === 'start') this.tone(520, 700, 0.1, 0.11, 'sine', t);
       } catch (e) { /* ignore */ }
@@ -441,8 +461,8 @@
     const segs = []; const events = [];
     segs.push({ phase: 'prep', start: 0, end: 3000, rep: -1 });
     events.push({ at: 0, type: 'start', label: '准备开始' });
-    events.push({ at: 1000, type: 'click', label: '准备' });
-    events.push({ at: 2000, type: 'click', label: '准备' });
+    events.push({ at: 1000, type: 'prepTick', label: '准备 2 秒' });
+    events.push({ at: 2000, type: 'prepTick', label: '准备 1 秒' });
     let t = 3000;
     for (let r = 0; r < plan.reps; r++) {
       segs.push({ phase: 'contract', start: t, end: t + plan.contract, rep: r });
@@ -456,6 +476,7 @@
       t += plan.hold;
       segs.push({ phase: 'relax', start: t, end: t + plan.relax, rep: r });
       events.push({ at: t, type: 'directionDown', label: `第 ${r + 1} 次 · 放松` });
+      events.push({ at: t + Math.min(1000, plan.relax), type: 'rest', label: `第 ${r + 1} 次 · 休息` });
       t += plan.relax;
     }
     events.push({ at: t, type: 'success', label: '训练完成' });
@@ -488,6 +509,12 @@
 
     $('#sessionFoot').textContent = `收 ${plan.contract / 1000}″ · 保持 ${plan.hold / 1000}″ · 放松 ${plan.relax / 1000}″`;
     $('#sessionPlanName').textContent = plan.quick ? '快速收放' : `${plan.name}方案`;
+    const sh = $('#sessionHint');
+    if (sh) {
+      sh.textContent = !vibrationSupported()
+        ? '当前浏览器不支持震动 · 轻点圆环暂停或继续'
+        : (state.settings.vibration ? '每个阶段都有震动 · 轻点圆环暂停或继续' : '震动已关闭 · 轻点圆环暂停或继续');
+    }
     $('#sessionStage').classList.remove('paused');
     $('#sessionStage').dataset.phase = 'prep';
     $('#phaseWord').textContent = '准备';
@@ -917,6 +944,8 @@
     $('#meTrainRemindVal').textContent = nTrain ? `每天 ${nTrain} 次` : '已关闭';
     $('#meWaterRemindVal').textContent = s.waterReminder ? `每 ${s.waterInterval} 小时` : '已关闭';
     $$('#view-me [data-toggle]').forEach((b) => b.classList.toggle('on', !!s[b.dataset.toggle]));
+    const vh = $('#vibrationHint');
+    if (vh) vh.textContent = currentVibrationHint();
     updateInstallRow();
     updateStorageUi();
   }
@@ -1264,7 +1293,11 @@
         state.settings[k] = !state.settings[k];
         if (k === 'sound' && state.settings.sound) { Haptic.ensure(); }
         save(); renderMe();
-        if (k === 'sound') { toast(state.settings.sound ? '声音与震动已开启' : '声音与震动已关闭'); if (state.settings.sound) Haptic.play('click', '声音已开启'); }
+        if (k === 'sound') { toast(state.settings.sound ? '声音反馈已开启' : '声音反馈已关闭'); if (state.settings.sound) Haptic.play('click', '声音已开启'); }
+        else if (k === 'vibration') {
+          toast(state.settings.vibration ? '震动反馈已开启' : '震动反馈已关闭');
+          if (state.settings.vibration) Haptic.buzz('notification');
+        }
         else toast(state.settings.privacy ? '隐私提醒已开启' : '隐私提醒已关闭');
         return;
       }

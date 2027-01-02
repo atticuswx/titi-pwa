@@ -193,7 +193,7 @@
 
           <section class="card profile-card">
             <span class="prof-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></span>
-            <div><div class="prof-title">提一提</div><div class="prof-sub">盆底肌训练 · 喝水提醒 · v1.1</div></div>
+            <div><div class="prof-title">提一提</div><div class="prof-sub">盆底肌训练 · 喝水提醒 · v1.2</div></div>
             <span class="prof-chip" id="meWeekChip">第 1 周</span>
           </section>
 
@@ -235,8 +235,13 @@
             <div class="group-title">体验</div>
             <div class="card list">
               <div class="li">
-                <span class="li-ico"><svg class="ic"><use href="#i-volume"/></svg></span><span class="li-label">声音与震动反馈</span>
-                <button type="button" class="switch on" data-toggle="sound" aria-label="声音与震动反馈"></button>
+                <span class="li-ico"><svg class="ic"><use href="#i-volume"/></svg></span><span class="li-label">声音反馈</span>
+                <button type="button" class="switch on" data-toggle="sound" aria-label="声音反馈"></button>
+              </div>
+              <div class="li">
+                <span class="li-ico"><svg class="ic"><use href="#i-bolt"/></svg></span>
+                <span class="li-text"><span class="li-label">震动反馈</span><span class="li-hint" id="vibrationHint">收、保持、放松、休息每个阶段都会震动</span></span>
+                <button type="button" class="switch on" data-toggle="vibration" aria-label="震动反馈"></button>
               </div>
               <div class="li">
                 <span class="li-ico"><svg class="ic"><use href="#i-eye"/></svg></span>
@@ -485,7 +490,7 @@
         </div>
         <div class="session-foot">
           <div class="params" id="sessionFoot">收 1″ · 保持 3″ · 放松 6″</div>
-          <div class="hint">轻点圆环暂停或继续</div>
+          <div class="hint" id="sessionHint">轻点圆环暂停或继续</div>
         </div>
       </section>
 
